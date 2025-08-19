@@ -1,0 +1,13 @@
+if ( ! -s app/page.tsx ); then
+  cat > app/page.tsx <<'TSX'
+import AffiliateTiktokPlan from "@/components/AffiliateTiktokPlan";
+
+export default function Page() {
+  return (
+    <main className="p-6">
+      <AffiliateTiktokPlan />
+    </main>
+  );
+}
+TSX
+fi
