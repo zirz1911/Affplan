@@ -98,7 +98,7 @@ export default function AffiliateTiktokPlan() {
   const [editing, setEditing] = useState<{ [key: number]: string }>({});
   const [imageEditing, setImageEditing] = useState<{ [key: number]: string }>({});
 
-  // Hydrate from localStorage after mount (client only)
+  // Hydrate from localStorage after mount (client only bro)
   useEffect(() => {
     try {
       const saved =
