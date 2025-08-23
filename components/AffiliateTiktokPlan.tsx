@@ -94,17 +94,32 @@ function CopyButton({ text }: { text: string }) {
 export default function AffiliateTiktokPlan() {
   const [q, setQ] = useState("");
   const [type, setType] = useState<string | "ทั้งหมด">("ทั้งหมด");
-  const [plan, setPlan] = useState(() => {
-    // โหลดจาก localStorage ถ้ามี
-    const saved = localStorage.getItem("affiliatePlan");
-    return saved ? JSON.parse(saved) : RAW_PLAN;
-  });
+  const [plan, setPlan] = useState<typeof RAW_PLAN>(RAW_PLAN);
   const [editing, setEditing] = useState<{ [key: number]: string }>({});
   const [imageEditing, setImageEditing] = useState<{ [key: number]: string }>({});
 
-  // บันทึก state ลง localStorage ทุกครั้งที่มีการเปลี่ยนแปลง
+  // Hydrate from localStorage after mount (client only)
   useEffect(() => {
-    localStorage.setItem("affiliatePlan", JSON.stringify(plan));
+    try {
+      const saved =
+        typeof window !== "undefined"
+          ? window.localStorage.getItem("affiliatePlan")
+          : null;
+      if (saved) setPlan(JSON.parse(saved));
+    } catch {
+      // ignore errors
+    }
+  }, []);
+
+  // Persist to localStorage whenever plan changes (client only)
+  useEffect(() => {
+    try {
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("affiliatePlan", JSON.stringify(plan));
+      }
+    } catch {
+      // ignore errors
+    }
   }, [plan]);
 
   const filtered = useMemo(() => {
