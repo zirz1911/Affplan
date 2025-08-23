@@ -15,7 +15,8 @@ import { Progress } from "@/components/ui/progress";
  **********************/
 
 // Minimal inline icon set to avoid external dep issues
-function Icon({ name, className = "h-4 w-4" }) {
+type IconName = "search" | "filter" | "upload" | "download" | "refresh" | "bar" | "image" | "copy" | "check";
+function Icon({ name, className = "h-4 w-4" }: { name: IconName; className?: string }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
   const paths = {
     search: (<g><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></g>),
@@ -69,6 +70,7 @@ const DEFAULT_PLAN = [
   { day: 30, type: "แชร์เทคนิค Affiliate", topic: "อ่านยอดขายให้เป็น", script: "เลือกสินค้ากำไรจริง + ทำซ้ำ", image: "", tag: "ไอเดีย" },
 ];
 const TYPES = Array.from(new Set(DEFAULT_PLAN.map((i) => i.type)));
+type PlanItem = typeof DEFAULT_PLAN[number];
 
 // Placeholder image (data URL)
 const PLACEHOLDER =
@@ -99,10 +101,10 @@ const Storage = {
     AUDIT_SHOTS: "tiktok_aff_audit_shots_v2",
     AUDIT_OCR: "tiktok_aff_audit_ocr_text_v1",
   },
-  load(key, fallback) {
-    try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : fallback; } catch { return fallback; }
+  load<T>(key: string, fallback: T): T {
+    try { const raw = localStorage.getItem(key); return raw ? (JSON.parse(raw) as T) : fallback; } catch { return fallback; }
   },
-  save(key, value) {
+  save<T>(key: string, value: T): void {
     try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
   },
 };
@@ -126,29 +128,29 @@ const FileIO = {
 };
 
 // —— Clipboard helpers ——
-const canUseAsyncClipboard = () => {
+const canUseAsyncClipboard = (): boolean => {
   try { return typeof window !== "undefined" && window.isSecureContext && navigator && "clipboard" in navigator; } catch { return false; }
 };
-const legacyCopy = (text) => {
+const legacyCopy = (text: string): boolean => {
   try {
     const ta = document.createElement("textarea");
     ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
     document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok;
   } catch { return false; }
 };
-const downloadAs = (text, name = "copy.txt") => {
+const downloadAs = (text: string, name: string = "copy.txt"): void => {
   const blob = new Blob([text], { type: "text/plain" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
-const safeCopy = async (text, filename) => {
+const safeCopy = async (text: string, filename?: string): Promise<"copied" | "downloaded"> => {
   if (canUseAsyncClipboard()) { try { await navigator.clipboard.writeText(text); return "copied"; } catch {} }
   if (legacyCopy(text)) return "copied";
   downloadAs(text, filename || "copy.txt");
   return "downloaded";
 };
-function CopyButton({ text, filename }) {
+function CopyButton({ text, filename }: { text: string; filename?: string }) {
   const [status, setStatus] = useState("idle");
   return (
     <Button variant="outline" size="icon" className="h-8 w-8" title="คัดลอก" onClick={async () => {
@@ -159,7 +161,7 @@ function CopyButton({ text, filename }) {
 
 // —— Numbers/Audit parsing module ——
 const Numbers = {
-  parseToken(tok) {
+  parseToken(tok: unknown): number | null {
     if (!tok) return null;
     let s = String(tok).trim().replace(/[\,\s]/g, "");
     const isPercent = /%$/.test(s);
@@ -178,7 +180,7 @@ const Numbers = {
 };
 
 const Extractor = {
-  findValueByKeys(text, keys, expectPercent) {
+  findValueByKeys(text: string, keys: string[], expectPercent: boolean) {
     const idx = keys
       .map((k) => {
         const re = new RegExp(`${k}[^\n\r\d%]*([\-\d.,\s]+%?)`, "i");
@@ -285,8 +287,8 @@ const CSV = {
 
 // —— Misc helpers ——
 const Helpers = {
-  headerIndex(header, names) { const lower = header.map((h) => (h||"").toString().trim().toLowerCase()); for (const n of names) { const i = lower.indexOf(n.toLowerCase()); if (i !== -1) return i; } return -1; },
-  parseDayFromName(name) { const m = String(name||"").match(/(?<!\d)([1-9]|[12]\d|30)(?!\d)/); return m ? Number(m[1]) : null; },
+  headerIndex(header: any[], names: string[]) { const lower = header.map((h) => (h||"").toString().trim().toLowerCase()); for (const n of names) { const i = lower.indexOf(n.toLowerCase()); if (i !== -1) return i; } return -1; },
+  parseDayFromName(name: string) { const m = String(name||"").match(/(?<!\d)([1-9]|[12]\d|30)(?!\d)/); return m ? Number(m[1]) : null; },
 };
 
 // —— Insights module (derived KPIs) ——
@@ -585,9 +587,9 @@ function AuditPanel({ audit, setAudit, auditShots, setAuditShots, ocrText, setOc
 function PlannerPanel({ plan, setPlan }) {
   const [q, setQ] = useState("");
   const [type, setType] = useState("ทั้งหมด");
-  const [editing, setEditing] = useState({}); // script
-  const [imageEditing, setImageEditing] = useState({});
-  const [topicEditing, setTopicEditing] = useState({});
+  const [editing, setEditing] = useState<Record<number, string>>({}); // script
+  const [imageEditing, setImageEditing] = useState<Record<number, string>>({});
+  const [topicEditing, setTopicEditing] = useState<Record<number, string>>({});
   const [autosave, setAutosave] = useState(true);
   const [importDay, setImportDay] = useState(1);
 
@@ -596,20 +598,20 @@ function PlannerPanel({ plan, setPlan }) {
 
   useEffect(() => { setPlan(Storage.load(Storage.KEYS.PLAN, DEFAULT_PLAN)); }, [setPlan]);
 
-  const filtered = useMemo(() => plan.filter((i) => {
+  const filtered = useMemo(() => plan.filter((i: PlanItem) => {
     const matchQ = `${i.day} ${i.type} ${i.topic} ${i.script}`.toLowerCase().includes(q.toLowerCase());
     const matchType = type === "ทั้งหมด" ? true : i.type === type; return matchQ && matchType; }), [q, type, plan]);
   const progress = Math.round((filtered.length / plan.length) * 100);
 
-  const updateScript = (day) => setPlan((prev) => updateItemInPlanList(prev, day, { script: editing[day] ?? prev.find((p) => p.day === day)?.script }));
-  const updateImage  = (day) => setPlan((prev) => updateItemInPlanList(prev, day, { image: imageEditing[day] ?? prev.find((p) => p.day === day)?.image }));
-  const updateTopic  = (day) => setPlan((prev) => updateItemInPlanList(prev, day, { topic: topicEditing[day] ?? prev.find((p) => p.day === day)?.topic }));
-  const cycleTag = (day) => setPlan((prev) => prev.map((p) => { if (p.day !== day) return p; const keys = ["ไอเดีย", "ถ่ายแล้ว", "กำลังตัด", "อัปโหลดแล้ว"]; const i = keys.indexOf(p.tag); return { ...p, tag: keys[(i + 1) % keys.length] }; }));
+  const updateScript = (day: number) => setPlan((prev) => updateItemInPlanList(prev, day, { script: editing[day] ?? prev.find((p) => p.day === day)?.script }));
+  const updateImage  = (day: number) => setPlan((prev) => updateItemInPlanList(prev, day, { image: imageEditing[day] ?? prev.find((p) => p.day === day)?.image }));
+  const updateTopic  = (day: number) => setPlan((prev) => updateItemInPlanList(prev, day, { topic: topicEditing[day] ?? prev.find((p) => p.day === day)?.topic }));
+  const cycleTag = (day: number) => setPlan((prev) => prev.map((p) => { if (p.day !== day) return p; const keys = ["ไอเดีย", "ถ่ายแล้ว", "กำลังตัด", "อัปโหลดแล้ว"]; const i = keys.indexOf(p.tag); return { ...p, tag: keys[(i + 1) % keys.length] }; }));
   const resetAll = () => { setPlan(DEFAULT_PLAN); Storage.save(Storage.KEYS.PLAN, DEFAULT_PLAN); };
 
-  const csvInputRef = useRef(null);
-  const bulkImagesRef = useRef(null);
-  const singleImageRef = useRef(null);
+  const csvInputRef = useRef<HTMLInputElement | null>(null);
+  const bulkImagesRef = useRef<HTMLInputElement | null>(null);
+  const singleImageRef = useRef<HTMLInputElement | null>(null);
 
   function importCSVText(text) {
     const rows = CSV.parse(text); if (!rows.length) return 0; const header = rows[0];
