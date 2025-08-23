@@ -800,7 +800,7 @@ function TikTokAuditPlanner() {
       <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">📈 TikTok Audit + Content Planner</h1>
-          <p className="mt-1 text-sm text-muted-foreground">วิเคราะห์จากสกรีนช็อต + วางแผนคอนเทนต์ 30 วัน พร้อม Import/Export CSV และใส่รูป</p>
+          <p className="mt-1 text-sm text-muted-foreground">วิเคราะห์ + วางแผนคอนเทนต์ 30 วัน พร้อม Import/Export CSV และใส่รูป</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant={tab === "audit" ? "default" : "outline"} onClick={() => setTab("audit")}>
